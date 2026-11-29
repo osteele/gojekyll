@@ -73,6 +73,27 @@ func TestSite_readDataFiles_skips_directories(t *testing.T) {
 	require.Contains(t, site.data, "zulu", "data file after directory should be loaded")
 }
 
+func TestSite_readDataFiles_top_level_array(t *testing.T) {
+	// A YAML data file whose root is a sequence should load as a sequence.
+	site, err := FromDirectory("testdata/site1", config.Flags{})
+	require.NoError(t, err)
+	require.NoError(t, site.Read())
+
+	data, ok := site.data["sample"].([]interface{})
+	require.True(t, ok, "expected []interface{}, got %T: %#v", site.data["sample"], site.data["sample"])
+	require.Len(t, data, 2)
+
+	first, ok := data[0].(map[interface{}]interface{})
+	require.True(t, ok, "expected map[interface{}]interface{}, got %T", data[0])
+	require.Equal(t, 1, first["a"])
+	require.Equal(t, 2, first["b"])
+
+	second, ok := data[1].(map[interface{}]interface{})
+	require.True(t, ok, "expected map[interface{}]interface{}, got %T", data[1])
+	require.Equal(t, 3, second["c"])
+	require.Equal(t, 4, second["d"])
+}
+
 func TestSiteDataPreservesYAMLMappingOrderInTemplates(t *testing.T) {
 	drop := readTestSiteDrop(t)
 	engine := liquid.NewEngine()
